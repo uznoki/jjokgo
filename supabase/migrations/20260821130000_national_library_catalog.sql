@@ -1,6 +1,6 @@
 -- Allow books selected from the National Library of Korea catalog.
 -- The original function remains unchanged except for its source allowlist.
-do $$
+do $migration$
 declare
   definition text;
 begin
@@ -17,7 +17,7 @@ begin
     execute definition;
   end if;
 end;
-$$;
+$migration$;
 
 revoke all on function public.save_catalog_book(text,text,text,text,text,text,text,text,text) from public;
 grant execute on function public.save_catalog_book(text,text,text,text,text,text,text,text,text) to authenticated;
