@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {CheckCircle2,Headphones,Mic,Pencil} from "lucide-react";
+import {CheckCircle2,Headphones,Mic,Pencil,ShieldCheck} from "lucide-react";
 import {supabase} from "../supabase";
 import {RemoteAudio} from "./RemoteAudio";
 import {RecordingStudio} from "./RecordingStudio";
@@ -245,11 +245,13 @@ function ConnectedLiveRoom({room,setView,session,startWithMic=false}){
       <div className="pageNumber">{page}</div>
       <div className="readingText">
         <p>이곳에서 모두가 같은 책을 보며 함께 읽어요.</p>
-        <small>실제 책 콘텐츠는 적법하게 제공되는 방식으로 연결합니다.</small>
+        <small>본문은 화면에 제공하지 않습니다. 각자 소장하거나 적법하게 이용할 수 있는 책을 펼쳐주세요.</small>
       </div>
       <form className="pageJump" onSubmit={jumpToPage}><label>현재 쪽<input type="number" inputMode="numeric" min="1" max={maximumPage} value={pageInput} onChange={event=>setPageInput(event.target.value)}/></label><button>이동</button></form>
       <div className="pageCounter">{page} / {plan.totalPages||"—"}쪽</div>
     </section>
+
+    <aside className="pageRightsNotice compact"><ShieldCheck/><div><b>쪽GO PAGE · 본문 미제공</b><span>도서 검색 정보는 본문 이용허락이 아닙니다. 화면에는 책 정보와 읽기 위치만 공유됩니다.</span></div></aside>
 
     <h3>지금 함께 읽는 사람</h3>
     <div className="readers">
@@ -281,7 +283,7 @@ function ConnectedLiveRoom({room,setView,session,startWithMic=false}){
       {live.micState==="idle"&&"🎧 PAGE LIVE 시작을 누르면 마이크가 켜지고 서로의 목소리를 들을 수 있어요."}
     </div>
 
-    <RecordingStudio roomName={room.name} bookTitle={room.books?.title||"함께 읽는 책"} variant="page" session={session}/>
+    <RecordingStudio roomName={room.name} bookTitle={room.books?.title||"함께 읽는 책"} variant="page" session={session} publishingAllowed={false} rightsLabel="본문·낭독물 공개 권리 미확인"/>
 
     {live.remoteStreams.map(item=><RemoteAudio
       key={item.id}

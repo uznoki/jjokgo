@@ -132,5 +132,6 @@ export default function BookPicker({selected,onSelect}){
       </div>}
     </>}
     <small className="catalogCredit">검색 데이터: 국립중앙도서관 · Google Books · Open Library</small>
+    <p className="catalogRightsNote">검색 결과는 책 정보이며 본문 이용허락을 뜻하지 않습니다. PAGE에서는 각자 소장한 책을 이용합니다.</p>
   </section>;
 }

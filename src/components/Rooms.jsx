@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from "react";
-import {BookOpen,ChevronRight,Copy,Lock,Pencil,Trash2,Users} from "lucide-react";
+import {BookOpen,ChevronRight,Copy,Lock,Pencil,ShieldCheck,Trash2,Users} from "lucide-react";
 import {supabase} from "../supabase";
 import {BOOK_FIELDS,fetchJoinedReadingRooms,guestInviteUrl,joinReadingRoom,normalizeInviteCode} from "../services/readingRooms";
 import BookPicker from "./BookPicker";
@@ -334,6 +334,7 @@ export function CreateRoom({setV,session}){
     <div className="roomFormatLabel">쪽GO PAGE · EACH BOOK, ONE VOICE</div>
     <h1>PAGE 읽기방 만들기</h1>
     <p>같은 책을 각자 준비하고, 서로의 목소리를 들으며 읽는 LIVE 독서방이에요.</p>
+    <aside className="pageRightsNotice"><ShieldCheck/><div><b>본문을 제공하지 않는 읽기방</b><span>검색 결과는 책 정보만 연결합니다. 참여자는 각자 소장하거나 적법하게 이용할 수 있는 책을 준비해주세요.</span></div></aside>
     <div className="createRoomForm">
       <label>방 이름<input required maxLength="100" value={name} onChange={event=>setName(event.target.value)} placeholder="예: 우리 가족 책방"/></label>
       <BookPicker selected={selectedBook} onSelect={selectBook}/>

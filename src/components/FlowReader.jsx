@@ -5,19 +5,7 @@ import {useLiveKitRoom} from "../hooks/useLiveKitRoom";
 import {RemoteAudio} from "./RemoteAudio";
 import {RecordingStudio} from "./RecordingStudio";
 import {recordReadingActivity} from "../services/readingProgress";
-
-const FLOW_LINES=[
-  "새침하게 흐린 품이 눈이 올 듯하더니 눈은 아니 오고 얼다가 만 비가 추적추적 내리었다.",
-  "이날이야말로 동소문 안에서 인력거꾼 노릇을 하는 김 첨지에게는 오래간만에도 닥친 운수 좋은 날이었다.",
-  "문안에 들어간답시는 앞집 마나님을 전찻길까지 모셔다 드린 것을 비롯으로, 행여나 손님이 있을까 하고 정류장에서 어정어정하였다.",
-  "내리는 사람 하나하나에게 거의 비는 듯한 눈결을 보내고 있다가 마침내 교원인 듯한 양복장이를 동광학교까지 태워다 주기로 되었다.",
-  "첫번에 삼십 전, 둘째 번에 오십 전. 아침 댓바람에 그리 흔치 않은 일이었다.",
-  "그야말로 재수가 옴붙어서 근 열흘 동안 돈 구경도 못한 김 첨지는 십 전짜리 백통화가 손바닥에 떨어질 제 거의 눈물을 흘릴 만큼 기뻤었다.",
-  "더구나 이날 이때에 이 팔십 전이라는 돈이 그에게 얼마나 유용한지 몰랐다.",
-  "컬컬한 목에 모주 한 잔도 적실 수 있거니와, 그보다도 앓는 아내에게 설렁탕 한 그릇도 사다 줄 수 있음이다.",
-  "그의 아내가 기침으로 쿨럭거리기는 벌써 달포가 넘었다.",
-  "조밥도 굶기를 먹다시피 하는 형편이니 물론 약 한 첩 써 본 일이 없다."
-];
+import {canDisplayFlowText,canPublishFlowAudio,DEFAULT_FLOW_WORK} from "../content/flowCatalog";
 
 const SPEEDS={
   slow:{label:"천천히",charactersPerMinute:170,autoAdvance:true},
@@ -25,8 +13,9 @@ const SPEEDS={
   fast:{label:"빠르게",charactersPerMinute:310,autoAdvance:true},
   manual:{label:"직접 넘김",charactersPerMinute:220,autoAdvance:false}
 };
-const SOURCE_URL="https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200019&wrtSn=9002094";
-const FLOW_ROOM_ID="flow-g905-9002094";
+const FLOW_WORK=DEFAULT_FLOW_WORK;
+const FLOW_LINES=FLOW_WORK.lines;
+const FLOW_ROOM_ID=FLOW_WORK.roomId;
 
 function normalizeSpeech(value){return String(value||"").replace(/[^0-9a-zA-Z가-힣]/g,"")}
 
@@ -60,7 +49,7 @@ export function ReadingModes({onBack,onFlow,onPage}){
       <button className="modeCard flow" onClick={onFlow}>
         <span className="modeIndex">01</span><span className="modeLabel">쪽GO FLOW</span>
         <strong>화면에 흐르는<br/>문장을 따라.</strong>
-        <p>공개가 허용된 원문이 화면에 흐릅니다. 속도에 맞춰 읽고, 여럿이 릴레이로 낭독할 수 있는 형식이에요.</p>
+        <p>저작권 확인을 마친 원문만 화면에 흐릅니다. 속도에 맞춰 읽고, 여럿이 릴레이로 낭독할 수 있는 형식이에요.</p>
         <span className="modeMeta"><Play/> 화면 스크립트 · LIVE 음성</span><ChevronRight/>
       </button>
       <button className="modeCard page" onClick={onPage}>
@@ -74,7 +63,12 @@ export function ReadingModes({onBack,onFlow,onPage}){
   </section>;
 }
 
-export function FlowReader({session,onBack}){
+export function FlowReader(props){
+  if(!canDisplayFlowText(FLOW_WORK))return <section className="flowReaderPage"><button className="back" onClick={props.onBack}>‹ 읽기 방식 선택</button><div className="flowRightsBlocked" role="status"><ShieldCheck/><div><small>RIGHTS CHECK REQUIRED</small><h1>이 작품은 지금 표시할 수 없어요.</h1><p>원문 출처와 이용허락이 확인된 뒤 FLOW에 공개됩니다.</p></div></div></section>;
+  return <FlowReaderContent {...props}/>;
+}
+
+function FlowReaderContent({session,onBack}){
   const[index,setIndex]=useState(0);
   const[playing,setPlaying]=useState(false);
   const[speed,setSpeed]=useState("normal");
@@ -207,8 +201,8 @@ export function FlowReader({session,onBack}){
   return <section className="flowReaderPage">
     <button className="back" onClick={onBack}>‹ 읽기 방식 선택</button>
     <header className="flowHeader">
-      <div><small>쪽GO FLOW · PUBLIC DOMAIN 01</small><h1>운수 좋은 날</h1><p>현진건 · 1924</p></div>
-      <div className="flowHeaderBadges"><div className="rightsBadge"><ShieldCheck/><span><b>이용 확인 완료</b><small>만료저작물 · 자유이용</small></span></div><button className="flowShare" onClick={copyFlowLink}><Copy/>{copied?"링크 복사됨":"FLOW 초대 링크"}</button></div>
+      <div><small>쪽GO FLOW · RIGHTS-CLEARED 01</small><h1>{FLOW_WORK.title}</h1><p>{FLOW_WORK.author} · {FLOW_WORK.year}</p></div>
+      <div className="flowHeaderBadges"><div className="rightsBadge"><ShieldCheck/><span><b>이용 확인 완료</b><small>{FLOW_WORK.rights.label}</small></span></div><button className="flowShare" onClick={copyFlowLink}><Copy/>{copied?"링크 복사됨":"FLOW 초대 링크"}</button></div>
     </header>
 
     {!session&&<form className="flowGuestEntry" onSubmit={joinFlow}><UserRound/><div><b>이름만 적고 FLOW LIVE 입장</b><small>회원가입 없이 같은 글과 목소리를 함께 나눠요.</small></div><input required maxLength="30" value={nickname} onChange={event=>setNickname(event.target.value)} placeholder="참여 이름"/><button disabled={joining}>{joining?"입장 중…":"게스트 입장"}</button>{joinMessage&&<p role="status">{joinMessage}</p>}</form>}
@@ -235,11 +229,11 @@ export function FlowReader({session,onBack}){
 
     {session&&<section className="flowParticipants"><div><small>NOW IN FLOW</small><b>함께 읽는 사람</b></div><div>{live.participants.map(participant=><span key={participant.id} className={participant.micState}><i/>{participant.name}<small>{participant.micState==="live"?"읽는 중":participant.micState==="muted"?"음소거":"듣는 중"}</small></span>)}</div><p>{SpeechRecognition?"말한 길이를 감지해 글자 색을 따라가며, 선택한 속도가 자연스럽게 보조합니다.":"이 브라우저에서는 선택한 읽기 속도에 맞춰 글자 색이 진행됩니다."}</p></section>}
 
-    {session&&<RecordingStudio roomName="쪽GO FLOW" bookTitle="운수 좋은 날" variant="flow" session={session}/>}
+    {session&&<RecordingStudio roomName="쪽GO FLOW" bookTitle={FLOW_WORK.title} variant="flow" session={session} publishingAllowed={canPublishFlowAudio(FLOW_WORK)} rightsLabel={FLOW_WORK.rights.label}/>}
 
     <aside className="flowRights">
       <ShieldCheck/>
-      <div><small>RIGHTS &amp; SOURCE</small><b>원문 이용 근거를 작품마다 먼저 확인합니다.</b><p>이 시범 콘텐츠는 한국저작권위원회 공유마당에서 만료저작물로 제공하는 원문을 기준으로 구성했습니다. 현대 출판사의 표지·편집·해설은 사용하지 않습니다.</p><a href={SOURCE_URL} target="_blank" rel="noreferrer">공식 원문과 이용정보 보기 ↗</a><em>출처: 한국저작권위원회 공유마당 · G905-9002094</em></div>
+      <div><small>RIGHTS &amp; SOURCE</small><b>원문 이용 근거를 작품마다 먼저 확인합니다.</b><p>{FLOW_WORK.rights.note}</p><a href={FLOW_WORK.rights.sourceUrl} target="_blank" rel="noreferrer">공식 원문과 이용정보 보기 ↗</a><em>출처표시: {FLOW_WORK.rights.attribution}</em></div>
     </aside>
     <div className="flowBetaNote"><b>FLOW BETA</b><span>LIVE 음성과 문장 위치가 연결되었습니다. 음성 인식은 브라우저에 따라 차이가 있어 선택한 읽기 속도가 함께 보조합니다.</span></div>
     {live.remoteStreams.map(item=><RemoteAudio key={item.id} id={item.id} stream={item.stream} onBlocked={onAudioBlocked} onPlaying={onAudioPlaying} onElement={onAudioElement}/>)}

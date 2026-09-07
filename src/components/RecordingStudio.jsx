@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {Download,Mic,Podcast,Square,Trash2} from "lucide-react";
+import {Download,Mic,Podcast,ShieldCheck,Square,Trash2} from "lucide-react";
 import {recordReadingActivity} from "../services/readingProgress";
 
 function supportedMimeType(){
@@ -17,7 +17,7 @@ function extensionFor(type){
   return type.includes("mp4")?"m4a":"webm";
 }
 
-export function RecordingStudio({roomName="쪽GO 낭독",bookTitle="함께 읽는 책",variant="page",session}){
+export function RecordingStudio({roomName="쪽GO 낭독",bookTitle="함께 읽는 책",variant="page",session,publishingAllowed=false,rightsLabel="이용 권리 미확인"}){
   const recorderRef=useRef(null);
   const streamRef=useRef(null);
   const timerRef=useRef(null);
@@ -114,6 +114,10 @@ export function RecordingStudio({roomName="쪽GO 낭독",bookTitle="함께 읽�
 
   function preparePodcast(event){
     event.preventDefault();
+    if(!publishingAllowed){
+      setMessage("이 책은 낭독물 공개 권리가 확인되지 않아 팟캐스트로 만들 수 없어요.");
+      return;
+    }
     if(!voiceConsent||!rightsConfirmed){
       setMessage("음성 공개 동의와 저작물 이용 권리를 모두 확인해주세요.");
       return;
@@ -130,11 +134,13 @@ export function RecordingStudio({roomName="쪽GO 낭독",bookTitle="함께 읽�
     </header>
 
     {status!=="recording"&&!recording&&<button className="recordingStart" onClick={startRecording}><Mic/><span><b>내 낭독 녹음하기</b><small>누른 뒤부터 내 목소리만 기록</small></span></button>}
+    {!publishingAllowed&&<div className="recordingPolicy"><ShieldCheck/><span><b>개인 낭독 기록 전용</b><small>{rightsLabel} · 내려받은 파일을 공개하거나 배포하지 마세요.</small></span></div>}
     {status==="recording"&&<div className="recordingActive"><div><i/><span><b>내 목소리를 녹음하고 있어요.</b><small>녹음 중에는 이 표시가 계속 보입니다.</small></span></div><button onClick={stopRecording}><Square/> 녹음 종료</button></div>}
 
     {recording&&<div className="recordingResult">
       <div className="recordingPlayback"><span><b>방금 녹음한 낭독</b><small>{formatDuration(seconds)} · 이 브라우저에 임시 보관</small></span><audio controls preload="metadata" src={recording.url}/></div>
-      <div className="recordingResultActions"><button onClick={downloadRecording}><Download/> 오디오 내려받기</button><button onClick={()=>{setShowPodcast(value=>!value);setDraftReady(false)}}><Podcast/> 팟캐스트로 만들기</button><button className="recordingDelete" onClick={discardRecording}><Trash2/> 삭제</button></div>
+      <div className="recordingResultActions"><button onClick={downloadRecording}><Download/> 오디오 내려받기</button><button disabled={!publishingAllowed} title={publishingAllowed?"팟캐스트 초안 만들기":"저작물 공개 권리 확인 필요"} onClick={()=>{setShowPodcast(value=>!value);setDraftReady(false)}}><Podcast/> 팟캐스트로 만들기</button><button className="recordingDelete" onClick={discardRecording}><Trash2/> 삭제</button></div>
+      {!publishingAllowed&&<div className="recordingRightsLock"><ShieldCheck/><span><b>개인 기록으로만 저장</b><small>{rightsLabel} · 팟캐스트와 공개 공유는 잠겨 있습니다.</small></span></div>}
     </div>}
 
     {showPodcast&&recording&&<form className="podcastDraft" onSubmit={preparePodcast}>
