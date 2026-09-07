@@ -262,6 +262,11 @@ export function CreateRoom({setV,session}){
   const [createdRoom,setCreatedRoom]=useState(null);
   const [copied,setCopied]=useState(false);
 
+  function selectBook(book){
+    setSelectedBook(book);
+    if(book?.pageCount&&!totalPages)setTotalPages(String(book.pageCount));
+  }
+
   async function createRoom(){
     if(!session)return;
     if(!name.trim()){setMessage("방 이름을 입력해주세요.");return;}
@@ -331,7 +336,7 @@ export function CreateRoom({setV,session}){
     <p>같은 책을 각자 준비하고, 서로의 목소리를 들으며 읽는 LIVE 독서방이에요.</p>
     <div className="createRoomForm">
       <label>방 이름<input required maxLength="100" value={name} onChange={event=>setName(event.target.value)} placeholder="예: 우리 가족 책방"/></label>
-      <BookPicker selected={selectedBook} onSelect={setSelectedBook}/>
+      <BookPicker selected={selectedBook} onSelect={selectBook}/>
       <section className="pagePlanFields" aria-labelledby="page-plan-title">
         <div className="pagePlanHeading"><b id="page-plan-title">오늘 읽을 페이지</b><small>실제 가지고 있는 책의 페이지를 기준으로 입력해주세요.</small></div>
         <label>책 전체 쪽수 <small>선택</small><input type="number" inputMode="numeric" min="1" max="20000" value={totalPages} onChange={event=>setTotalPages(event.target.value)} placeholder="예: 312"/></label>

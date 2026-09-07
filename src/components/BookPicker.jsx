@@ -3,7 +3,7 @@ import {BookOpen,Check,Search} from "lucide-react";
 import {searchBookCatalog} from "../services/bookCatalog";
 import {supabase} from "../supabase";
 
-const emptyManual={title:"",author:"",publisher:"",publishedDate:"",isbn10:"",isbn13:"",coverUrl:""};
+const emptyManual={title:"",author:"",publisher:"",publishedDate:"",isbn10:"",isbn13:"",coverUrl:"",pageCount:null};
 const LOCAL_BOOK_FIELDS="id,title,author,publisher,published_date,isbn_10,isbn_13,cover_url,source,external_id";
 
 function localBook(book){
@@ -27,6 +27,13 @@ function BookCover({book}){
   return <div className="bookResultCover">
     {book.coverUrl?<img src={book.coverUrl} alt=""/>:<BookOpen aria-hidden="true"/>}
   </div>;
+}
+
+function sourceName(source){
+  if(source==="national_library")return "국립중앙도서관";
+  if(source==="google_books")return "Google Books";
+  if(source==="open_library")return "Open Library";
+  return "쪽GO 서재";
 }
 
 export default function BookPicker({selected,onSelect}){
@@ -91,7 +98,7 @@ export default function BookPicker({selected,onSelect}){
       {selected&&<button type="button" className="bookChange" onClick={()=>onSelect(null)}>다시 선택</button>}
     </div>
 
-    {selected?<div className="selectedBook"><BookCover book={selected}/><div><small>선택한 책</small><b>{selected.title}</b><span>{selected.author||"저자 정보 없음"}</span>{selected.publisher&&<span>{selected.publisher}</span>}</div><Check/></div>:<>
+    {selected?<div className="selectedBook"><BookCover book={selected}/><div><small>선택한 책 · {sourceName(selected.source)}</small><b>{selected.title}</b><span>{selected.author||"저자 정보 없음"}</span>{selected.publisher&&<span>{selected.publisher}</span>}{selected.pageCount&&<span>{selected.pageCount}쪽 · 도서정보에서 자동 확인</span>}</div><Check/></div>:<>
       <form className="bookSearch" onSubmit={search}>
         <Search aria-hidden="true"/>
         <input value={query} onChange={event=>setQuery(event.target.value)} placeholder="예: 어린 왕자, 생텍쥐페리, ISBN" aria-label="도서 검색어"/>
@@ -100,7 +107,7 @@ export default function BookPicker({selected,onSelect}){
 
       {results.length>0&&<div className="bookResults" role="listbox" aria-label="도서 검색 결과">
         {results.map(book=><button type="button" key={`${book.source}-${book.externalId||book.title}`} onClick={()=>choose(book)}>
-          <BookCover book={book}/><span><b>{book.title}</b><small>{book.author||"저자 정보 없음"}</small><small>{[book.publisher,book.publishedDate,book.isbn13].filter(Boolean).join(" · ")}</small></span>
+          <BookCover book={book}/><span><b>{book.title}</b><small>{book.author||"저자 정보 없음"}</small><small>{[book.publisher,book.publishedDate,book.isbn13,book.pageCount?`${book.pageCount}쪽`:""].filter(Boolean).join(" · ")}</small><em>{sourceName(book.source)}</em></span>
         </button>)}
       </div>}
 
@@ -124,6 +131,6 @@ export default function BookPicker({selected,onSelect}){
         <button type="button" className="manualBookSelect" onClick={chooseManual}>이 정보로 책 선택</button>
       </div>}
     </>}
-    <small className="catalogCredit">검색 데이터: Google Books · Open Library · 국립중앙도서관 연동 지원</small>
+    <small className="catalogCredit">검색 데이터: 국립중앙도서관 · Google Books · Open Library</small>
   </section>;
 }

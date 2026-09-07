@@ -18,6 +18,12 @@ function coverUrl(value){
   return "";
 }
 
+function pageCount(value){
+  const match=String(value||"").replace(/,/g,"").match(/\d+/);
+  const count=match?Number(match[0]):0;
+  return Number.isInteger(count)&&count>0&&count<=20000?count:null;
+}
+
 function catalogBook(document){
   const isbn=cleanIsbn(document.EA_ISBN||document.ISBN);
   return {
@@ -29,7 +35,8 @@ function catalogBook(document){
     publishedDate:text(document.PUBLISH_PREDATE),
     isbn10:isbn.length===10?isbn:"",
     isbn13:isbn.length===13?isbn:"",
-    coverUrl:coverUrl(document.TITLE_URL)
+    coverUrl:coverUrl(document.TITLE_URL),
+    pageCount:pageCount(document.PAGE)
   };
 }
 
@@ -52,6 +59,7 @@ async function requestCatalog(apiKey,query,field,limit,signal){
   const response=await fetch(`${NATIONAL_LIBRARY_URL}?${params}`,{signal});
   if(!response.ok)throw new Error("NATIONAL_LIBRARY_REQUEST_FAILED");
   const payload=await response.json();
+  if(payload?.RESULT==="ERROR")throw new Error(`NATIONAL_LIBRARY_${text(payload.ERR_CODE)||"ERROR"}`);
   return documents(payload).map(catalogBook).filter(book=>book.title!=="제목 없음");
 }
 
@@ -65,7 +73,9 @@ export default async function handler(request,response){
     return response.status(405).json({error:"METHOD_NOT_ALLOWED"});
   }
 
-  const apiKey=process.env.NL_BOOK_API_KEY;
+  // NL_API_KEY is the documented deployment name. Keep the former name as a
+  // compatibility fallback for existing preview environments.
+  const apiKey=process.env.NL_API_KEY||process.env.NL_BOOK_API_KEY;
   if(!apiKey)return response.status(503).json({error:"NATIONAL_LIBRARY_NOT_CONFIGURED"});
 
   const query=text(Array.isArray(request.query?.q)?request.query.q[0]:request.query?.q);
