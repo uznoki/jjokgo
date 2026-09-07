@@ -2,6 +2,24 @@ const OPEN_LIBRARY_URL="https://openlibrary.org/search.json";
 const GOOGLE_BOOKS_URL="https://www.googleapis.com/books/v1/volumes";
 const KOREAN_BOOKS_URL="/api/book-search";
 
+function cleanText(value){
+  return String(value||"")
+    .replace(/\\[bfnrtv]/g," ")
+    .replace(/[\u0000-\u001F\u007F]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+function cleanBook(book){
+  return {
+    ...book,
+    title:cleanText(book.title)||"제목 없음",
+    author:cleanText(book.author),
+    publisher:cleanText(book.publisher),
+    publishedDate:cleanText(book.publishedDate)
+  };
+}
+
 function cleanIsbn(value){
   return String(value||"").replace(/[^0-9X]/gi,"").toUpperCase();
 }
@@ -93,7 +111,9 @@ export async function searchBookCatalog(query,{signal}={}){
   );
 
   const settled=await Promise.allSettled(requests);
-  const books=settled.flatMap(result=>result.status==="fulfilled"?result.value:[]);
+  const books=settled
+    .flatMap(result=>result.status==="fulfilled"?result.value:[])
+    .map(cleanBook);
   if(!books.length&&settled.every(result=>result.status==="rejected"))throw new Error("CATALOG_UNAVAILABLE");
 
   const unique=new Map();

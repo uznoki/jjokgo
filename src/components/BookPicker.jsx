@@ -6,11 +6,19 @@ import {supabase} from "../supabase";
 const emptyManual={title:"",author:"",publisher:"",publishedDate:"",isbn10:"",isbn13:"",coverUrl:"",pageCount:null};
 const LOCAL_BOOK_FIELDS="id,title,author,publisher,published_date,isbn_10,isbn_13,cover_url,source,external_id";
 
+function cleanDisplayText(value){
+  return String(value||"")
+    .replace(/\\[bfnrtv]/g," ")
+    .replace(/[\u0000-\u001F\u007F]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
 function localBook(book){
   return {
     id:book.id,source:book.source||"manual",externalId:book.external_id||"",
-    title:book.title,author:book.author||"",publisher:book.publisher||"",
-    publishedDate:book.published_date||"",isbn10:book.isbn_10||"",isbn13:book.isbn_13||"",coverUrl:book.cover_url||""
+    title:cleanDisplayText(book.title)||"제목 없음",author:cleanDisplayText(book.author),publisher:cleanDisplayText(book.publisher),
+    publishedDate:cleanDisplayText(book.published_date),isbn10:book.isbn_10||"",isbn13:book.isbn_13||"",coverUrl:book.cover_url||""
   };
 }
 
