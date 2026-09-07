@@ -206,7 +206,7 @@ function FlowReaderContent({session,onBack}){
     </header>
 
     {!session&&<form className="flowGuestEntry" onSubmit={joinFlow}><UserRound/><div><b>이름만 적고 FLOW LIVE 입장</b><small>회원가입 없이 같은 글과 목소리를 함께 나눠요.</small></div><input required maxLength="30" value={nickname} onChange={event=>setNickname(event.target.value)} placeholder="참여 이름"/><button disabled={joining}>{joining?"입장 중…":"게스트 입장"}</button>{joinMessage&&<p role="status">{joinMessage}</p>}</form>}
-    {session&&<div className={`flowLiveStatus ${live.channelState}`}><span/><div><b>{live.channelState==="connected"?`FLOW LIVE · ${connectedCount}명 연결`:live.channelState==="connecting"?"FLOW LIVE 연결 중":"FLOW LIVE 연결 확인 필요"}</b><small>{live.message||"같은 문장과 목소리가 참여자에게 실시간으로 전달됩니다."}</small></div><Users/></div>}
+    {session&&<div className={`flowLiveStatus ${live.channelState}`}><span/><div><b>{live.channelState==="connected"?`입장 완료 · ${connectedCount}명 함께 읽는 중`:live.channelState==="connecting"?"낭독 공간을 준비하고 있어요":"입장 상태를 확인해주세요"}</b><small>{live.message||"마이크를 켜면 같은 문장과 목소리가 참여자에게 전달됩니다."}</small></div><Users/></div>}
     {blockedAudioIds.length>0&&<button className="flowAudioUnlock" onClick={enableRemoteAudio}><Volume2/> 다른 참여자의 소리 재생하기</button>}
 
     <div className="flowStage" aria-live="polite">
@@ -222,20 +222,26 @@ function FlowReaderContent({session,onBack}){
       <button className={`flowPlay ${live.micState}`} onClick={toggleFlow} disabled={!session||live.channelState!=="connected"}>{playing?<Pause/>:<Mic/>}{playing?"낭독 잠시 멈춤":live.channelState==="connecting"?"LIVE 연결 중…":"마이크 켜고 FLOW 시작"}</button>
       <button onClick={()=>move(1)} disabled={index===FLOW_LINES.length-1}>다음 문장 →</button>
     </div>
-    <div className="flowSettings">
-      <div><small>READING PACE</small>{Object.entries(SPEEDS).map(([key,item])=><button key={key} className={speed===key?"active":""} onClick={()=>setSpeed(key)}>{item.label}</button>)}</div>
-      <button className="flowRestart" onClick={restart}><RotateCcw/> 처음부터</button>
-    </div>
+    <details className="flowDisclosure flowPace">
+      <summary><span><b>낭독 속도와 진행 설정</b><small>현재 {SPEEDS[speed].label}</small></span><ChevronRight/></summary>
+      <div className="flowSettings">
+        <div><small>READING PACE</small>{Object.entries(SPEEDS).map(([key,item])=><button key={key} className={speed===key?"active":""} onClick={()=>setSpeed(key)}>{item.label}</button>)}</div>
+        <button className="flowRestart" onClick={restart}><RotateCcw/> 처음부터</button>
+      </div>
+    </details>
 
     {session&&<section className="flowParticipants"><div><small>NOW IN FLOW</small><b>함께 읽는 사람</b></div><div>{live.participants.map(participant=><span key={participant.id} className={participant.micState}><i/>{participant.name}<small>{participant.micState==="live"?"읽는 중":participant.micState==="muted"?"음소거":"듣는 중"}</small></span>)}</div><p>{SpeechRecognition?"말한 길이를 감지해 글자 색을 따라가며, 선택한 속도가 자연스럽게 보조합니다.":"이 브라우저에서는 선택한 읽기 속도에 맞춰 글자 색이 진행됩니다."}</p></section>}
 
-    {session&&<RecordingStudio roomName="쪽GO FLOW" bookTitle={FLOW_WORK.title} variant="flow" session={session} publishingAllowed={canPublishFlowAudio(FLOW_WORK)} rightsLabel={FLOW_WORK.rights.label}/>}
+    {session&&<details className="flowDisclosure flowRecording"><summary><span><b>내 목소리 기록하기</b><small>원할 때만 직접 녹음을 시작합니다</small></span><ChevronRight/></summary><RecordingStudio roomName="쪽GO FLOW" bookTitle={FLOW_WORK.title} variant="flow" session={session} publishingAllowed={canPublishFlowAudio(FLOW_WORK)} rightsLabel={FLOW_WORK.rights.label}/></details>}
 
-    <aside className="flowRights">
-      <ShieldCheck/>
-      <div><small>RIGHTS &amp; SOURCE</small><b>원문 이용 근거를 작품마다 먼저 확인합니다.</b><p>{FLOW_WORK.rights.note}</p><a href={FLOW_WORK.rights.sourceUrl} target="_blank" rel="noreferrer">공식 원문과 이용정보 보기 ↗</a><em>출처표시: {FLOW_WORK.rights.attribution}</em></div>
-    </aside>
-    <div className="flowBetaNote"><b>FLOW BETA</b><span>LIVE 음성과 문장 위치가 연결되었습니다. 음성 인식은 브라우저에 따라 차이가 있어 선택한 읽기 속도가 함께 보조합니다.</span></div>
+    <details className="flowDisclosure flowInformation">
+      <summary><span><b>원문 이용 정보</b><small>{FLOW_WORK.rights.label}</small></span><ChevronRight/></summary>
+      <aside className="flowRights">
+        <ShieldCheck/>
+        <div><small>RIGHTS &amp; SOURCE</small><b>원문 이용 근거를 작품마다 먼저 확인합니다.</b><p>{FLOW_WORK.rights.note}</p><a href={FLOW_WORK.rights.sourceUrl} target="_blank" rel="noreferrer">공식 원문과 이용정보 보기 ↗</a><em>출처표시: {FLOW_WORK.rights.attribution}</em></div>
+      </aside>
+      <div className="flowBetaNote"><b>FLOW BETA</b><span>음성 인식은 브라우저에 따라 차이가 있어 선택한 읽기 속도가 함께 보조합니다.</span></div>
+    </details>
     {live.remoteStreams.map(item=><RemoteAudio key={item.id} id={item.id} stream={item.stream} onBlocked={onAudioBlocked} onPlaying={onAudioPlaying} onElement={onAudioElement}/>)}
   </section>;
 }

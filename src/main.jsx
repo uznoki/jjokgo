@@ -1,5 +1,4 @@
 import React,{useEffect,useRef,useState}from"react";
-import{createRoot}from"react-dom/client";
 import{Home,Users,Mic,BookOpen,UserRound,Lock,ChevronRight,LogOut,Mail,KeyRound,Camera,Pencil,Save,X,Clock3}from"lucide-react";
 import{supabase}from"./supabase";
 import{LiveRoom}from"./components/LiveRoom";
@@ -12,6 +11,7 @@ import{FlowReader,ReadingModes}from"./components/FlowReader";
 import{StampBook}from"./components/StampBook";
 import{fetchJoinedReadingRooms,normalizeInviteCode}from"./services/readingRooms";
 import{fetchReadingSchedules}from"./services/readingSchedules";
+import{readReadingProgress}from"./services/readingProgress";
 import"./style.css";
 import"./calm.css";
 import"./magazine.css";
@@ -32,7 +32,7 @@ function clearInviteFromUrl(){
   window.history.replaceState({},"",`${url.pathname}${url.search}${url.hash}`);
 }
 
-function App(){
+export function App(){
   const [inviteCode]=useState(inviteFromUrl);
   const [v,setV]=useState(()=>initialView(inviteCode));
   const [room,setRoom]=useState(null);
@@ -101,7 +101,7 @@ function App(){
       </header>
       {loading?<div className="loading" role="status" aria-live="polite">쪽GO 불러오는 중…</div>:<>
         {v==="guest"&&inviteCode&&<GuestJoin inviteCode={inviteCode} session={session} onJoined={finishGuest} onCancel={cancelGuest}/>}
-        {v==="home"&&<HomeP setV={setV} session={session} openAuth={openAuth} openRoom={openRoom}/>}
+        {v==="home"&&<HomeP setV={setV} session={session} openAuth={openAuth}/>}
         {v==="modes"&&<ReadingModes onBack={()=>setV("home")} onFlow={()=>setV("flow")} onPage={openRooms}/>}
         {v==="flow"&&<FlowReader session={session} onBack={openModes}/>}
         {v==="createRoom"&&!isGuest&&<CreateRoom setV={setV} session={session}/>}
@@ -137,7 +137,26 @@ function Auth({setV}){const[mode,setMode]=useState("login"),[email,setEmail]=use
 async function submit(e){e.preventDefault();setBusy(true);setMsg("");try{if(mode==="signup"){const cleanNickname=nickname.trim();const{data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{nickname:cleanNickname},emailRedirectTo:window.location.origin}});if(error)throw error;if(data.session){setMsg("가입 완료! 로그인되었습니다.");setTimeout(()=>setV("my"),600)}else setMsg("가입 완료! 이메일로 보낸 인증 링크를 눌러주세요.")}else{const{error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;setV("my")}}catch(err){setMsg(translateAuthError(err.message))}finally{setBusy(false)}}
 return <section className="auth"><button className="back" onClick={()=>setV("home")}>‹ 홈으로</button><h1>{mode==="login"?"다시 만나 반가워요":"쪽GO를 시작해요"}</h1><p>{mode==="login"?"로그인하고 함께 읽던 책을 이어가세요.":"한 쪽씩, 함께 읽는 계정을 만들어보세요."}</p><div className="authTabs"><button type="button" className={mode==="login"?"active":""} onClick={()=>{setMode("login");setMsg("")}}>로그인</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>{setMode("signup");setMsg("")}}>회원가입</button></div><form onSubmit={submit}>{mode==="signup"&&<label>닉네임<input required maxLength="30" autoComplete="nickname" value={nickname} onChange={e=>setNickname(e.target.value)} placeholder="쪽GO에서 사용할 이름"/></label>}<label><Mail/> 이메일<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com"/></label><label><KeyRound/> 비밀번호<input required minLength="6" autoComplete={mode==="login"?"current-password":"new-password"} type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="6자 이상"/></label><button className="wide" disabled={busy}>{busy?"처리 중…":mode==="login"?"로그인":"회원가입"}</button></form>{msg&&<div className="authMsg" role="status">{msg}</div>}<small className="authNote">회원가입 시 입력한 이메일로 인증 메일이 발송됩니다.</small></section>}
 function translateAuthError(m=""){if(m.includes("Invalid login credentials"))return"이메일 또는 비밀번호를 확인해주세요.";if(m.includes("already registered"))return"이미 가입된 이메일이에요.";if(m.includes("Password should"))return"비밀번호는 6자 이상으로 입력해주세요.";if(m.toLowerCase().includes("email rate limit"))return"인증 메일 요청이 잠시 많아요. 초대 링크가 있다면 게스트로 바로 입장할 수 있어요.";return"로그인 처리 중 문제가 생겼어요. 잠시 후 다시 시도해주세요."}
-function HomeP({setV,session,openAuth,openRoom}){const openRooms=()=>session?setV("rooms"):openAuth();return <><section className="hero"><div><small className="heroEyebrow">READ TOGETHER</small><h1>한 쪽씩,<br/>함께 GO.</h1><p>같은 책을 펼치고 서로의 목소리를 들으며,<br/>오늘의 한 쪽을 함께 읽어요.</p><div className="desktopHeroActions"><button onClick={()=>setV("modes")}>지금 함께 읽기 <ChevronRight/></button><button onClick={openRooms}>초대 코드로 입장</button></div></div><div className="heroArt" aria-hidden="true"><div className="editorialTile tileMain"><span>오늘의 LIVE</span><b>같은 책,<br/>서로의 목소리</b><Mic/></div><div className="editorialTile tilePage"><small>NOW READING</small><b>17쪽</b></div><div className="editorialTile tilePeople"><small>TOGETHER</small><b>3명 LIVE</b></div></div></section><HomeStart session={session} setV={setV} openRooms={openRooms}/>{!session&&<button className="welcome" onClick={openAuth}><UserRound/><span><b>내 독서 기록을 이어가세요</b><small>로그인하면 읽기방과 기록을 안전하게 보관할 수 있어요.</small></span><ChevronRight/></button>}<section className="homeFormatStrip"><span><b>FLOW</b> 화면의 문장을 따라 읽기</span><i/><span><b>PAGE</b> 각자의 책과 LIVE 음성으로 읽기</span></section><RecommendedBooks onFlow={()=>setV("flow")} onRooms={openRooms} onCreate={()=>session?setV("createRoom"):openAuth()}/><h3>나의 읽기 현황</h3><HomeScheduleCalendar session={session}/>{session&&<><h3>참여 중인 방</h3><MyJoinedRooms session={session} onOpen={openRoom}/></>}</>}
+function HomeP({setV,session,openAuth}){
+  const openRooms=()=>session?setV("rooms"):openAuth();
+  return <>
+    <section className="hero">
+      <div>
+        <small className="heroEyebrow">READ TOGETHER</small>
+        <h1>한 쪽씩,<br/>함께 GO.</h1>
+        <p>같은 책을 펼치고 서로의 목소리를 들으며,<br/>오늘의 한 쪽을 함께 읽어요.</p>
+      </div>
+    </section>
+    <HomeStart session={session} setV={setV} openRooms={openRooms}/>
+    {!session&&<button className="welcome" onClick={openAuth}><UserRound/><span><b>내 독서 기록을 이어가세요</b><small>로그인하면 읽기방과 기록을 안전하게 보관할 수 있어요.</small></span><ChevronRight/></button>}
+    <section className="homeFormatStrip" aria-label="쪽GO 읽기 방식">
+      <button type="button" onClick={()=>setV("flow")}><b>FLOW</b><span>화면의 문장을 따라 읽기</span><ChevronRight/></button>
+      <button type="button" onClick={openRooms}><b>PAGE</b><span>각자의 책과 LIVE 음성으로 읽기</span><ChevronRight/></button>
+    </section>
+    {session&&<HomeReadingPulse session={session} onOpenMy={()=>setV("my")}/>}
+    <RecommendedBook onFlow={()=>setV("flow")}/>
+  </>;
+}
 
 function nextScheduleLabel(schedules){
   const now=new Date();
@@ -178,40 +197,40 @@ function HomeStart({session,setV,openRooms}){
     <div className="homeStartMeta"><small>START HERE</small><b id="home-start-title">오늘, 어떻게 읽을까요?</b></div>
     <div className="homeStartStatus" aria-live="polite">
       <Clock3/>
-      <span><small>{loading?"일정 확인 중":next?`${next.day} · ${next.start_time}`:"NEXT READING"}</small><b>{loading?"나의 일정을 불러오고 있어요":next?next.title:"지금 바로 함께 읽을 수 있어요"}</b></span>
+      <span><small>{loading?"일정 확인 중":next?`${next.day} · ${next.start_time}`:"NEXT READING"}</small><b>{loading?"나의 일정을 불러오고 있어요":next?next.title:"예약된 일정이 없어요"}</b></span>
     </div>
     <div className="homeStartActions">
-      <button className="homeStartPrimary" onClick={()=>setV("modes")}><Mic/><span><b>LIVE 읽기 시작</b><small>FLOW 또는 PAGE 선택</small></span><ChevronRight/></button>
+      <button className="homeStartPrimary" onClick={()=>setV("modes")}><Mic/><span><b>{next?"오늘의 LIVE 입장":"LIVE 읽기 시작"}</b><small>FLOW 또는 PAGE 선택</small></span><ChevronRight/></button>
       <button onClick={openRooms}><Lock/><span><b>초대 코드로 입장</b><small>받은 코드로 바로 참여</small></span><ChevronRight/></button>
     </div>
     {session&&<button className="homeStartSchedule" onClick={()=>setV("my")}>{next?"내 일정 전체 보기":"MY에서 첫 읽기 일정 만들기"} <ChevronRight/></button>}
   </section>;
 }
-function RecommendedBooks({onFlow,onRooms,onCreate}){
-  const books=[
-    {title:"운수 좋은 날",label:"FLOW로 읽기",number:"01",action:onFlow},
-    {title:"순례주택",label:"함께 읽는 중",number:"02",action:onRooms},
-    {title:"어린 왕자",label:"가족 낭독 추천",number:"03",action:onCreate}
-  ];
-  return <section className="recommendedBooks"><div className="sectionHeading"><h3>쪽GO 추천 책</h3><small>EDITOR'S SELECTION</small></div><div className="books">{books.map(book=><button type="button" key={book.title} onClick={book.action} aria-label={`${book.title} — ${book.label}`}><div className="cover"><small>JJOKGO READING LIST</small><span>{book.title}</span><i>{book.number}</i></div><b>{book.title}</b><strong>{book.label}</strong></button>)}</div></section>;
-}
-function Progress({p}){return <div className="bar"><i style={{width:p+"%"}}/></div>}
-const WEEKDAY_LABELS=["월","화","수","목","금","토","일"];
-function HomeScheduleCalendar({session}){
-  const[schedules,setSchedules]=useState([]);
-  const[loading,setLoading]=useState(Boolean(session));
+function HomeReadingPulse({session,onOpenMy}){
+  const[progress,setProgress]=useState(()=>readReadingProgress(session));
   useEffect(()=>{
-    let active=true;
-    if(!session){setSchedules([]);setLoading(false);return()=>{active=false}};
-    setLoading(true);
-    fetchReadingSchedules(session.user.id)
-      .then(data=>{if(active)setSchedules(data)})
-      .catch(error=>{console.error("Home schedule load failed",error);if(active)setSchedules([])})
-      .finally(()=>{if(active)setLoading(false)});
-    return()=>{active=false};
+    const update=event=>setProgress(event.detail||readReadingProgress(session));
+    window.addEventListener("jjokgo:progress",update);
+    return()=>window.removeEventListener("jjokgo:progress",update);
   },[session?.user?.id]);
-  return <Calendar schedules={schedules} diaryMessage={loading?"내 일정을 불러오는 중…":session?"등록된 일정이 없어요. MY에서 독서 일정을 등록해보세요.":"로그인하면 나의 쪽GO 일정을 여기에 표시할 수 있어요."}/>;
+  return <button type="button" className="homeReadingPulse" onClick={onOpenMy}>
+    <span><small>MY READING PULSE</small><b>나의 목소리로 쌓인 기록</b></span>
+    <span><b>{progress.pagesNarrated}</b><small>읽은 쪽</small></span>
+    <span><b>{progress.minutesRecorded}</b><small>낭독 분</small></span>
+    <span><b>{progress.sharedSessions+progress.flowSessions}</b><small>LIVE 참여</small></span>
+    <ChevronRight/>
+  </button>;
 }
+function RecommendedBook({onFlow}){
+  return <section className="recommendedBooks featuredOnly">
+    <div className="sectionHeading"><h3>오늘의 FLOW</h3><small>EDITOR'S SELECTION</small></div>
+    <button type="button" className="featuredBook" onClick={onFlow} aria-label="운수 좋은 날 FLOW로 읽기">
+      <div className="cover"><small>RIGHTS-CLEARED · 01</small><span>운수 좋은 날</span><i>현진건</i></div>
+      <span><small>화면에 흐르는 문장을 따라</small><b>목소리로 만나는<br/>오늘의 한 편</b><em>FLOW 시작하기 <ChevronRight/></em></span>
+    </button>
+  </section>;
+}
+const WEEKDAY_LABELS=["월","화","수","목","금","토","일"];
 function Calendar({schedules=[],showDiary=true,diaryMessage="등록된 일정이 없어요."}){
   const today=new Date();
   const[visibleMonth,setVisibleMonth]=useState(()=>new Date(today.getFullYear(),today.getMonth(),1));
@@ -312,8 +331,14 @@ function My({session,setV,openRoom}){
   const[saving,setSaving]=useState(false);
   const[message,setMessage]=useState("");
   const[schedules,setSchedules]=useState([]);
+  const[progress,setProgress]=useState(()=>readReadingProgress(session));
 
   useEffect(()=>()=>{if(preview?.startsWith("blob:"))URL.revokeObjectURL(preview)},[preview]);
+  useEffect(()=>{
+    const update=event=>setProgress(event.detail||readReadingProgress(session));
+    window.addEventListener("jjokgo:progress",update);
+    return()=>window.removeEventListener("jjokgo:progress",update);
+  },[session.user.id]);
 
   function choosePhoto(event){
     const file=event.target.files?.[0];
@@ -376,11 +401,10 @@ function My({session,setV,openRoom}){
       <div className="profileEditorActions"><button type="button" onClick={cancelEdit}><X/> 취소</button><button disabled={saving}><Save/> {saving?"저장 중…":"저장"}</button></div>
     </form>}
     {message&&<div className="profileMessage" role="status">{message}</div>}
-    <button className="logout" onClick={logout}><LogOut/> 로그아웃</button>
-    <h3>이번 달 나의 읽기</h3><div className="stats"><div>시작 전<b>2권</b></div><div>읽는 중<b>3권</b></div><div>읽기 완료<b>1권</b></div></div>
-    <StampBook session={session}/>
-    <h3>나의 읽기 달력</h3><Calendar schedules={schedules} showDiary={false}/><ScheduleManager session={session} onSchedulesChange={setSchedules}/>
+    <section className="myOverview" aria-labelledby="my-overview-title"><div className="sectionHeading"><div><small>MY READING PULSE</small><h3 id="my-overview-title">나의 낭독 기록</h3></div><span>목소리와 함께 쌓인 실제 기록</span></div><div className="stats"><div><small>읽은 쪽</small><b>{progress.pagesNarrated}</b><em>PAGES</em></div><div><small>낭독 시간</small><b>{progress.minutesRecorded}</b><em>MINUTES</em></div><div><small>LIVE 참여</small><b>{progress.sharedSessions+progress.flowSessions}</b><em>SESSIONS</em></div></div></section>
+    <StampBook session={session} compact/>
+    <h3>나의 일정</h3><Calendar schedules={schedules} showDiary={false}/><ScheduleManager session={session} onSchedulesChange={setSchedules}/>
     <h3>참여 중인 방</h3><MyJoinedRooms session={session} onOpen={openRoom}/>
+    <div className="myAccountActions"><small>ACCOUNT</small><button className="logout" onClick={logout}><LogOut/> 로그아웃</button></div>
   </>;
 }
-createRoot(document.getElementById("root")).render(<App/>);

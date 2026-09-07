@@ -3,6 +3,24 @@ import{BookOpen,ChevronRight}from"lucide-react";
 import{supabase}from"../supabase";
 import{BOOK_FIELDS}from"../services/readingRooms";
 
+function cleanAuthor(value){
+  const author=String(value||"")
+    .replace(/^(저자|글|지은이)\s*[:：]\s*/i,"")
+    .replace(/역자\s*[:：]\s*/g,"")
+    .replace(/\s*;\s*/g," · ")
+    .replace(/\s*·\s*$/g,"")
+    .replace(/\s{2,}/g," ")
+    .trim();
+  return author||"저자 정보 없음";
+}
+
+function formatRecentDate(value){
+  if(!value)return "최근 읽은 날짜 없음";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return "최근 읽은 날짜 없음";
+  return `${date.getFullYear()}.${String(date.getMonth()+1).padStart(2,"0")}.${String(date.getDate()).padStart(2,"0")}부터 함께 읽는 중`;
+}
+
 export function Library({session,openRoom}){
   const[items,setItems]=useState([]);
   const[loading,setLoading]=useState(true);
@@ -24,7 +42,7 @@ export function Library({session,openRoom}){
           const room=membership.reading_rooms;
           if(!room?.books)continue;
           const key=room.books.id||`${room.books.title}-${room.books.author||""}`;
-          if(!unique.has(key))unique.set(key,{book:room.books,room,role:membership.role});
+          if(!unique.has(key))unique.set(key,{book:room.books,room,role:membership.role,joinedAt:membership.joined_at});
         }
         setItems([...unique.values()]);
       }
@@ -39,10 +57,10 @@ export function Library({session,openRoom}){
     <div className="librarySummary"><b>{items.length}</b><span>나의 책</span></div>
     {message&&<div className="roomMessage" role="status">{message}</div>}
     {loading&&<div className="loading">내 서재 불러오는 중…</div>}
-    {!loading&&!message&&items.length===0&&<div className="emptyLibrary"><BookOpen/><b>아직 서재에 책이 없어요</b><small>읽기방에 참여하거나 방을 만들면 책이 이곳에 모여요.</small></div>}
-    {!loading&&items.length>0&&<div className="libraryGrid">{items.map(({book,room})=><button key={book.id||room.id} className="libraryBook" onClick={()=>openRoom(room)}>
+    {!loading&&!message&&items.length===0&&<div className="emptyLibrary"><BookOpen/><b>첫 낭독을 기다리고 있어요</b><small>읽기방에서 책을 펼치면 이곳에 읽은 기억이 쌓입니다.</small></div>}
+    {!loading&&items.length>0&&<div className="libraryGrid">{items.map(({book,room,joinedAt})=><button key={book.id||room.id} className="libraryBook" onClick={()=>openRoom(room)}>
       <div className="libraryCover">{book.cover_url?<img src={book.cover_url} alt=""/>:<BookOpen/>}</div>
-      <span><small>읽는 중</small><b>{book.title}</b><em>{book.author||"저자 정보 없음"}</em><i>{room.name}</i></span><ChevronRight/>
+      <span><small>{room.current_page?`${room.current_page}쪽 읽는 중`:"읽는 중"}</small><b>{book.title}</b><em>{cleanAuthor(book.author)}</em><i>{room.name} · {formatRecentDate(joinedAt)}</i></span><ChevronRight/>
     </button>)}</div>}
   </section>;
 }
