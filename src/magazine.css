@@ -281,7 +281,7 @@ nav .mic:active{transform:scale(.98);box-shadow:none}
 nav .mic.active{background:var(--mag-live)}
 
 /* JJOKGO reading formats: FLOW follows an on-screen script, PAGE uses physical books. */
-.homeFormatStrip{min-height:58px;padding:0 20px;border:1px solid var(--mag-black);border-top:0;display:flex;align-items:center;justify-content:center;gap:24px;background:var(--mag-white);font-size:11px}
+.homeFormatStrip{min-height:58px;padding:0 20px;border:1px solid var(--mag-black);display:flex;align-items:center;justify-content:center;gap:24px;background:var(--mag-white);font-size:11px}
 .homeFormatStrip span{display:flex;align-items:center;gap:8px;color:var(--mag-muted)}.homeFormatStrip b{color:var(--mag-black);font-size:10px;letter-spacing:.1em}.homeFormatStrip i{width:1px;height:18px;background:var(--mag-line)}
 .readingModesPage,.flowReaderPage{padding:28px 0 90px}
 .modeIntro{margin:48px 0 38px;display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:36px}
