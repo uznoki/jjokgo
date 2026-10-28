@@ -108,8 +108,7 @@ function RoomSettingsEditor({room,onClose,onSaved}){
   const [saving,setSaving]=useState(false);
   const [message,setMessage]=useState("");
 
-  async function save(event){
-    event.preventDefault();
+  async function save(){
     const cleanName=name.trim();
     if(!cleanName||cleanName.length>100){setMessage("방 이름은 1자 이상 100자 이하로 입력해주세요.");return;}
     if(!selectedBook){setMessage("함께 읽을 책을 선택해주세요.");return;}
@@ -143,12 +142,12 @@ function RoomSettingsEditor({room,onClose,onSaved}){
 
   return <section className="bookEditor roomNameEditor">
     <div className="bookEditorHeading"><div><Pencil/><span><b>방 설정</b><small>방 이름과 함께 읽을 책을 바꿀 수 있어요.</small></span></div><button type="button" onClick={onClose}>닫기</button></div>
-    <form onSubmit={save}>
+    <div className="roomSettingsForm">
       <label>방 이름<input required autoFocus maxLength="100" value={name} onChange={event=>setName(event.target.value)}/></label>
       <BookPicker selected={selectedBook} onSelect={setSelectedBook}/>
       {String(selectedBook?.id||"")!==String(room.books?.id||room.book_id||"")&&<p className="roomSettingsNotice">책을 교체하면 이전 책의 페이지 위치는 새 책의 1쪽부터 다시 시작합니다. 초대 링크와 참여자는 그대로 유지돼요.</p>}
-      <button className="wide" disabled={saving}>{saving?"저장 중…":"방 설정 저장"}</button>
-    </form>
+      <button type="button" className="wide" disabled={saving} onClick={save}>{saving?"저장 중…":"방 설정 저장"}</button>
+    </div>
     {message&&<div className="roomMessage" role="status">{message}</div>}
   </section>;
 }
