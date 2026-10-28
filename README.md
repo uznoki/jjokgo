@@ -23,6 +23,29 @@
 - Google Books 및 Open Library 보조 검색
 - 검색 결과가 없는 책의 제목·저자 임시 등록
 - 방 소유자의 표지·출판사·ISBN 등 책 정보 보완
+- 쪽GO HOST 30일 이용권 판매 화면과 토스페이먼츠 1회 결제
+- 무료 사용자는 첫 PAGE 방 1개, HOST는 여러 방 운영
+
+## 쪽GO HOST 수익화
+
+첫 유료 상품은 자동 갱신이 아닌 `쪽GO HOST 30일 이용권`이며 판매가는 19,900원입니다. 참여자는 계속 무료이고, 로그인 사용자는 첫 PAGE 방을 무료로 만들 수 있습니다. 두 번째 방부터 활성 HOST 이용권이 필요합니다.
+
+아래 마이그레이션을 Supabase SQL Editor에서 적용하세요.
+
+```text
+supabase/migrations/20261028030000_host_pass_billing.sql
+```
+
+Vercel 환경변수에는 다음 키를 등록합니다. `TOSS_PAYMENTS_SECRET_KEY`와 `SUPABASE_SERVICE_ROLE_KEY`는 절대로 `VITE_` 접두사를 붙이거나 GitHub에 저장하지 마세요.
+
+```text
+VITE_TOSS_PAYMENTS_CLIENT_KEY=test_ck_또는_live_ck_클라이언트키
+TOSS_PAYMENTS_CLIENT_KEY=test_ck_또는_live_ck_클라이언트키
+TOSS_PAYMENTS_SECRET_KEY=test_sk_또는_live_sk_시크릿키
+SUPABASE_SERVICE_ROLE_KEY=Supabase_서버전용_service_role_key
+```
+
+먼저 토스페이먼츠 테스트 키로 결제 요청·승인·HOST 권한 활성화를 검증합니다. 실제 판매 전에는 토스페이먼츠 상점 계약과 카드사 심사를 마치고 라이브 키로 교체해야 합니다. 결제 성공은 브라우저 값이 아니라 서버가 저장한 주문 금액과 토스페이먼츠 승인 결과를 비교한 뒤 확정합니다.
 
 ## 데이터베이스 마이그레이션
 

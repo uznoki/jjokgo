@@ -11,6 +11,7 @@ function roomError(error){
   if(lowerMessage.includes("jwt expired")||lowerMessage.includes("invalid jwt"))return "로그인 시간이 만료됐어요. 다시 로그인한 뒤 방을 만들어주세요.";
   if(message.includes("INVALID_INVITE_CODE"))return "초대 코드를 확인해주세요. 일치하는 읽기방이 없어요.";
   if(message.includes("REGISTERED_USER_REQUIRED"))return "방과 책 만들기는 정식 로그인 후 이용할 수 있어요.";
+  if(message.includes("HOST_PLAN_REQUIRED"))return "무료로 만들 수 있는 첫 방을 이미 사용했어요. 여러 방을 운영하려면 HOST 이용권이 필요합니다.";
   if(message.includes("INVALID_ISBN"))return "ISBN 자리 수를 확인해주세요.";
   if(message.includes("INVALID_COVER_URL"))return "표지 주소는 https://로 시작해야 해요.";
   if(message.includes("BOOK_METADATA_TOO_LONG"))return "책 정보가 너무 길어요. 제목과 상세 정보를 줄여주세요.";
@@ -301,6 +302,7 @@ export function CreateRoom({setV,session}){
   const [message,setMessage]=useState("");
   const [createdRoom,setCreatedRoom]=useState(null);
   const [copied,setCopied]=useState(false);
+  const [needsHost,setNeedsHost]=useState(false);
 
   function selectBook(book){
     setSelectedBook(book);
@@ -317,6 +319,7 @@ export function CreateRoom({setV,session}){
     if(!Number.isInteger(parsedStart)||!Number.isInteger(parsedEnd)||parsedStart<1||parsedEnd<parsedStart){setMessage("오늘 읽을 시작 쪽과 마지막 쪽을 확인해주세요.");return;}
     if(parsedTotal!==null&&(!Number.isInteger(parsedTotal)||parsedTotal<parsedEnd||parsedTotal>20000)){setMessage("책 전체 쪽수는 오늘 읽을 마지막 쪽보다 크거나 같아야 해요.");return;}
     setBusy(true);
+    setNeedsHost(false);
     setMessage("");
     const{data:refreshData,error:refreshError}=await supabase.auth.refreshSession();
     const activeSession=refreshData?.session;
@@ -348,6 +351,7 @@ export function CreateRoom({setV,session}){
     }).select("id,name,invite_code,total_pages,reading_start_page,reading_end_page,current_page").single();
     if(error){
       setMessage("방을 만들지 못했어요: "+roomError(error));
+      if(String(error.message||"").includes("HOST_PLAN_REQUIRED"))setNeedsHost(true);
       setBusy(false);
       return;
     }
@@ -388,5 +392,6 @@ export function CreateRoom({setV,session}){
       <button type="button" className="wide" disabled={busy} onClick={createRoom}>{busy?"만드는 중…":"방 만들기"}</button>
     </div>
     {message&&<div className="authMsg">{message}</div>}
+    {needsHost&&<button type="button" className="hostUpgradeInline" onClick={()=>setV("pricing")}>HOST 30일 이용권 보기 <ChevronRight/></button>}
   </section>;
 }

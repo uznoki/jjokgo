@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState}from"react";
-import{Home,Users,Mic,BookOpen,UserRound,Lock,ChevronRight,LogOut,Mail,KeyRound,Camera,Pencil,Save,X,Clock3}from"lucide-react";
+import{Home,Users,Mic,BookOpen,UserRound,Lock,ChevronRight,LogOut,Mail,KeyRound,Camera,Pencil,Save,X,Clock3,BadgeCheck}from"lucide-react";
 import{supabase}from"./supabase";
 import{LiveRoom}from"./components/LiveRoom";
 import{CreateRoom,Rooms}from"./components/Rooms";
@@ -9,6 +9,7 @@ import{BrandWordmark}from"./components/BrandWordmark";
 import{ScheduleManager}from"./components/ScheduleManager";
 import{FlowReader,ReadingModes}from"./components/FlowReader";
 import{StampBook}from"./components/StampBook";
+import{HostPlan}from"./components/HostPlan";
 import{fetchJoinedReadingRooms,normalizeInviteCode}from"./services/readingRooms";
 import{fetchReadingSchedules}from"./services/readingSchedules";
 import{readReadingProgress}from"./services/readingProgress";
@@ -20,8 +21,10 @@ function inviteFromUrl(){
 }
 
 function initialView(inviteCode){
-  const flowCode=new URLSearchParams(window.location.search).get("flow");
+  const params=new URLSearchParams(window.location.search);
+  const flowCode=params.get("flow");
   if(inviteCode)return "guest";
+  if(params.get("checkout"))return "pricing";
   if(flowCode==="G9059002094")return "flow";
   return "home";
 }
@@ -109,6 +112,7 @@ export function App(){
         {v==="room"&&<LiveRoom room={room} setView={setV} session={session}/>}
         {v==="library"&&session&&!isGuest&&<Library session={session} openRoom={openRoom}/>}
         {v==="my"&&(session&&!isGuest?<My session={session} setV={setV} openRoom={openRoom}/>:<Auth setV={setV}/>)}
+        {v==="pricing"&&<HostPlan session={session&&!isGuest?session:null} onLogin={openAuth} onBack={()=>setV("home")}/>}
         {v==="auth"&&<Auth setV={setV}/>}
       </>}
     </main>
@@ -127,6 +131,7 @@ export function App(){
         <button onClick={()=>setV("home")}>JOURNAL</button>
         <button onClick={openModes}>LIVE ROOMS</button>
         <button onClick={openLibrary}>LIBRARY</button>
+        <button onClick={()=>setV("pricing")}>HOST</button>
       </div>
       <b>READ TOGETHER, ONE PAGE AT A TIME.</b>
     </footer>
@@ -154,8 +159,15 @@ function HomeP({setV,session,openAuth}){
       <button type="button" onClick={openRooms}><b>PAGE</b><span>각자의 책과 LIVE 음성으로 읽기</span><ChevronRight/></button>
     </section>
     {session&&<HomeReadingPulse session={session} onOpenMy={()=>setV("my")}/>}
+    <HostRevenueCta onOpen={()=>setV("pricing")}/>
     <RecommendedBook onFlow={()=>setV("flow")}/>
   </>;
+}
+function HostRevenueCta({onOpen}){
+  return <button type="button" className="hostRevenueCta" onClick={onOpen}>
+    <span><small>FOR READING CLUB HOSTS</small><b>읽기 모임을 운영하고 있나요?</b><em>쪽GO HOST · 30일 19,900원</em></span>
+    <span><BadgeCheck/><b>HOST 시작하기</b><ChevronRight/></span>
+  </button>;
 }
 
 function nextScheduleLabel(schedules){
@@ -403,6 +415,7 @@ function My({session,setV,openRoom}){
     {message&&<div className="profileMessage" role="status">{message}</div>}
     <section className="myOverview" aria-labelledby="my-overview-title"><div className="sectionHeading"><div><small>MY READING PULSE</small><h3 id="my-overview-title">나의 낭독 기록</h3></div><span>목소리와 함께 쌓인 실제 기록</span></div><div className="stats"><div><small>읽은 쪽</small><b>{progress.pagesNarrated}</b><em>PAGES</em></div><div><small>낭독 시간</small><b>{progress.minutesRecorded}</b><em>MINUTES</em></div><div><small>LIVE 참여</small><b>{progress.sharedSessions+progress.flowSessions}</b><em>SESSIONS</em></div></div></section>
     <StampBook session={session} compact/>
+    <button type="button" className="myHostPass" onClick={()=>setV("pricing")}><BadgeCheck/><span><small>JJOKGO HOST</small><b>여러 읽기방을 운영하려면</b></span><em>이용권 보기 <ChevronRight/></em></button>
     <h3>나의 일정</h3><Calendar schedules={schedules} showDiary={false}/><ScheduleManager session={session} onSchedulesChange={setSchedules}/>
     <h3>참여 중인 방</h3><MyJoinedRooms session={session} onOpen={openRoom}/>
     <div className="myAccountActions"><small>ACCOUNT</small><button className="logout" onClick={logout}><LogOut/> 로그아웃</button></div>

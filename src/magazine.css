@@ -492,6 +492,46 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .loading{min-height:160px;display:grid;place-items:center;color:var(--mag-muted)}
 .calendarHead button{width:44px;height:44px}
 .desktopFooter button{min-height:44px}
+
+/* Revenue: JJOKGO HOST */
+.hostRevenueCta{width:100%;max-width:1208px;min-height:118px;margin:46px auto;display:grid;grid-template-columns:1fr auto;align-items:stretch;padding:0;border:1px solid var(--mag-black);background:var(--mag-blue);text-align:left;color:var(--mag-black)}
+.hostRevenueCta>span:first-child{padding:24px 28px;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.hostRevenueCta small,.hostPlan small,.myHostPass small{font-size:8px;font-weight:800;letter-spacing:.14em}
+.hostRevenueCta>span:first-child>b{font-size:25px;font-weight:500;letter-spacing:-.04em}
+.hostRevenueCta em{font-style:normal;font-size:11px;color:var(--mag-muted)}
+.hostRevenueCta>span:last-child{min-width:250px;padding:24px;border-left:1px solid var(--mag-black);display:flex;align-items:center;justify-content:center;gap:10px;background:var(--mag-black);color:white}
+.hostRevenueCta>span:last-child svg{width:18px}.hostRevenueCta>span:last-child svg:last-child{width:14px}
+.hostRevenueCta:hover>span:last-child{background:var(--mag-live)}
+
+.hostPlan{max-width:1208px;margin:0 auto;padding:20px 0 90px}
+.hostPlanHero{padding:66px 0 54px;border-bottom:1px solid var(--mag-black)}
+.hostPlanHero>small{display:block;margin-bottom:20px;color:var(--mag-live)}
+.hostPlanHero h1{max-width:800px;margin:0 0 22px;font-size:clamp(48px,7vw,94px);font-weight:500;line-height:.98;letter-spacing:-.075em}
+.hostPlanHero p{max-width:680px;margin:0;color:var(--mag-muted);font-size:16px;line-height:1.75}
+.hostPlanGrid{display:grid;grid-template-columns:.78fr 1.22fr;border:1px solid var(--mag-black);border-top:0}
+.hostPlanGrid>article{min-height:530px;padding:38px;position:relative}
+.hostPlanGrid>article+article{border-left:1px solid var(--mag-black)}
+.hostPlanGrid h2{margin:13px 0 24px;font-size:32px;font-weight:500;letter-spacing:-.045em}
+.hostPlanGrid>article>strong{display:block;margin-bottom:43px;font-family:Georgia,serif;font-size:58px;font-weight:400}
+.hostPlanGrid ul{margin:0;padding:0;display:flex;flex-direction:column;gap:17px;list-style:none}
+.hostPlanGrid li{display:flex;align-items:center;gap:11px;font-size:14px}.hostPlanGrid li svg{width:17px;color:var(--mag-green)}
+.hostPlanPaid{background:var(--mag-lime)}
+.hostPlanBadge{position:absolute;top:0;right:0;padding:10px 13px;border-left:1px solid var(--mag-black);border-bottom:1px solid var(--mag-black);background:var(--mag-live);color:white;font-size:8px;font-weight:800;letter-spacing:.12em}
+.hostPlanPrice{margin:0 0 35px;display:flex;align-items:flex-end;gap:9px}.hostPlanPrice strong{font-family:Georgia,serif;font-size:70px;font-weight:400;line-height:.9}.hostPlanPrice span{padding-bottom:8px;font-size:11px}
+.hostCheckout,.hostPlanActive{width:100%;min-height:66px;margin-top:36px;padding:0 20px;border:1px solid var(--mag-black);display:flex;align-items:center;justify-content:center;gap:12px;background:var(--mag-black);color:white;font-weight:800}
+.hostCheckout:hover{background:var(--mag-live)}.hostCheckout:disabled{opacity:.6}.hostCheckout svg{width:16px}
+.hostPlanActive{justify-content:flex-start;background:var(--mag-green)}.hostPlanActive>svg{width:23px}.hostPlanActive>span{display:flex;flex-direction:column;gap:3px}.hostPlanActive small{font-size:9px;letter-spacing:0;font-weight:500}
+.hostPlanTerms{margin:13px 0 0;color:#67675f;font-size:9px;line-height:1.6}
+.hostPlanMessage{margin:18px 0;padding:16px;border:1px solid var(--mag-black);background:#fff0e9;font-size:13px;font-weight:700}.hostPlanMessage.success{background:var(--mag-blue)}
+.hostPlanTrust{margin-top:24px;padding:20px 0;border-top:1px solid var(--mag-line);border-bottom:1px solid var(--mag-line);display:flex;align-items:center;gap:13px}.hostPlanTrust>svg{width:21px}.hostPlanTrust>span{display:flex;flex-direction:column;gap:4px}.hostPlanTrust small{font-size:10px;letter-spacing:0;color:var(--mag-muted)}
+.myHostPass{width:100%;min-height:88px;margin:22px 0;padding:18px 22px;border:1px solid var(--mag-black);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:15px;background:var(--mag-lime);text-align:left}.myHostPass>svg{width:26px}.myHostPass>span{display:flex;flex-direction:column;gap:5px}.myHostPass em{display:flex;align-items:center;gap:5px;font-size:11px;font-style:normal;font-weight:800}.myHostPass em svg{width:14px}.myHostPass:hover{background:var(--mag-blue)}
+.hostUpgradeInline{width:100%;min-height:54px;border:1px solid var(--mag-black);display:flex;align-items:center;justify-content:center;gap:8px;background:var(--mag-lime);font-weight:800}.hostUpgradeInline svg{width:15px}
+
+@media(max-width:720px){
+  .hostRevenueCta{margin:32px 0;grid-template-columns:1fr}.hostRevenueCta>span:first-child{padding:22px 18px}.hostRevenueCta>span:first-child>b{font-size:21px}.hostRevenueCta>span:last-child{min-width:0;min-height:60px;border-left:0;border-top:1px solid var(--mag-black);padding:14px}
+  .hostPlan{padding-top:0}.hostPlanHero{padding:34px 0}.hostPlanHero h1{font-size:46px}.hostPlanHero p{font-size:14px}.hostPlanGrid{grid-template-columns:1fr}.hostPlanGrid>article{min-height:0;padding:29px 20px}.hostPlanGrid>article+article{border-left:0;border-top:1px solid var(--mag-black)}.hostPlanPrice strong{font-size:56px}.hostPlanGrid h2{font-size:27px}.hostPlanFree{display:none}
+  .myHostPass{grid-template-columns:auto 1fr}.myHostPass em{grid-column:1/-1;justify-content:flex-end}
+}
 .brand{justify-self:start;width:max-content;min-height:44px}
 header>button.headAccount{min-height:44px}
 .mastNav{--indicator-width:72px;grid-template-columns:72px 78px 84px;gap:16px}
