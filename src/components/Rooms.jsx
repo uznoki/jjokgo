@@ -16,7 +16,9 @@ function roomError(error){
   if(message.includes("BOOK_METADATA_TOO_LONG"))return "책 정보가 너무 길어요. 제목과 상세 정보를 줄여주세요.";
   if(message.includes("BOOK_UPDATE_DENIED"))return "이 책 정보를 수정할 권한이 없어요.";
   if(message.includes("INVALID_ROOM_NAME"))return "방 이름은 1자 이상 100자 이하로 입력해주세요.";
+  if(message.includes("INVALID_BOOK_ID"))return "선택한 책을 찾지 못했어요. 책을 다시 검색해주세요.";
   if(message.includes("ROOM_OWNER_REQUIRED"))return "방을 만든 사람만 방 이름을 수정할 수 있어요.";
+  if(message.includes("update_reading_room_details"))return "방 설정 데이터베이스 업데이트가 아직 적용되지 않았어요.";
   if(message.includes("delete_reading_room"))return "방 삭제 데이터베이스 설정이 아직 적용되지 않았어요.";
   if(message.includes("total_pages")||message.includes("reading_start_page")||message.includes("reading_end_page")||message.includes("current_page"))return "읽기 페이지 데이터베이스 설정이 아직 적용되지 않았어요.";
   if(message.includes("join_reading_room_by_code")||message.includes("reading_room_members")){
@@ -46,7 +48,7 @@ function RoomCard({room,onOpen,showInvite=false,onEditBook,onEditName,onDelete})
       <ChevronRight/>
     </button>
     {showInvite&&<div className="roomOwnerActions">
-      <button className="editRoomButton" onClick={()=>onEditName(room)}><Pencil/> 방 이름 수정</button>
+      <button className="editRoomButton" onClick={()=>onEditName(room)}><Pencil/> 방 설정</button>
       {room.invite_code&&<button className="inviteCode" onClick={copyCode} aria-label="게스트 초대 링크 복사"><Copy/> {copied?"링크 복사됨":room.invite_code}</button>}
       {room.books&&<button className="editBookButton" onClick={()=>onEditBook(room.books)}><Pencil/> 책 정보 보완</button>}
       <button className="deleteRoomButton" onClick={()=>onDelete(room)}><Trash2/> 방 삭제</button>
@@ -84,8 +86,25 @@ function RoomDeleteConfirm({room,onClose,onDeleted}){
   </div>;
 }
 
-function RoomNameEditor({room,onClose,onSaved}){
+function roomBookForPicker(book){
+  if(!book)return null;
+  return {
+    id:book.id,
+    title:book.title||"",
+    author:book.author||"",
+    publisher:book.publisher||"",
+    publishedDate:book.published_date||"",
+    isbn10:book.isbn_10||"",
+    isbn13:book.isbn_13||"",
+    coverUrl:book.cover_url||"",
+    source:"jjokgo",
+    externalId:""
+  };
+}
+
+function RoomSettingsEditor({room,onClose,onSaved}){
   const [name,setName]=useState(room.name||"");
+  const [selectedBook,setSelectedBook]=useState(()=>roomBookForPicker(room.books));
   const [saving,setSaving]=useState(false);
   const [message,setMessage]=useState("");
 
@@ -93,9 +112,29 @@ function RoomNameEditor({room,onClose,onSaved}){
     event.preventDefault();
     const cleanName=name.trim();
     if(!cleanName||cleanName.length>100){setMessage("방 이름은 1자 이상 100자 이하로 입력해주세요.");return;}
+    if(!selectedBook){setMessage("함께 읽을 책을 선택해주세요.");return;}
     setSaving(true);
     setMessage("");
-    const {error}=await supabase.rpc("update_reading_room_name",{p_room_id:String(room.id),p_name:cleanName});
+    let bookId=room.books?.id||room.book_id;
+    if(String(selectedBook.id||"")!==String(bookId||"")){
+      const {data:bookResult,error:bookError}=await supabase.rpc("save_catalog_book",{
+        p_title:selectedBook.title,
+        p_author:selectedBook.author||null,
+        p_publisher:selectedBook.publisher||null,
+        p_published_date:selectedBook.publishedDate||null,
+        p_isbn_10:selectedBook.isbn10||null,
+        p_isbn_13:selectedBook.isbn13||null,
+        p_cover_url:selectedBook.coverUrl||null,
+        p_source:selectedBook.source||"manual",
+        p_external_id:selectedBook.externalId||null
+      });
+      const savedBook=Array.isArray(bookResult)?bookResult[0]:bookResult;
+      if(bookError||!savedBook?.id){setMessage("책을 연결하지 못했어요: "+roomError(bookError));setSaving(false);return;}
+      bookId=savedBook.id;
+    }
+    const {error}=await supabase.rpc("update_reading_room_details",{
+      p_room_id:String(room.id),p_name:cleanName,p_book_id:bookId
+    });
     if(error){setMessage(roomError(error));setSaving(false);return;}
     await onSaved();
     setSaving(false);
@@ -103,10 +142,12 @@ function RoomNameEditor({room,onClose,onSaved}){
   }
 
   return <section className="bookEditor roomNameEditor">
-    <div className="bookEditorHeading"><div><Pencil/><span><b>방 이름 수정</b><small>초대 링크와 참여자는 그대로 유지돼요.</small></span></div><button type="button" onClick={onClose}>닫기</button></div>
+    <div className="bookEditorHeading"><div><Pencil/><span><b>방 설정</b><small>방 이름과 함께 읽을 책을 바꿀 수 있어요.</small></span></div><button type="button" onClick={onClose}>닫기</button></div>
     <form onSubmit={save}>
       <label>방 이름<input required autoFocus maxLength="100" value={name} onChange={event=>setName(event.target.value)}/></label>
-      <button className="wide" disabled={saving}>{saving?"저장 중…":"이름 저장"}</button>
+      <BookPicker selected={selectedBook} onSelect={setSelectedBook}/>
+      {String(selectedBook?.id||"")!==String(room.books?.id||room.book_id||"")&&<p className="roomSettingsNotice">책을 교체하면 이전 책의 페이지 위치는 새 책의 1쪽부터 다시 시작합니다. 초대 링크와 참여자는 그대로 유지돼요.</p>}
+      <button className="wide" disabled={saving}>{saving?"저장 중…":"방 설정 저장"}</button>
     </form>
     {message&&<div className="roomMessage" role="status">{message}</div>}
   </section>;
@@ -229,8 +270,8 @@ export function Rooms({setV,open,session,openAuth}){
     </form>
     {message&&<div className="roomMessage" role="status">{message}</div>}
     {deletingRoom&&<RoomDeleteConfirm room={deletingRoom} onClose={()=>setDeletingRoom(null)} onDeleted={loadRooms}/>}
-    {editingRoom&&<RoomNameEditor room={editingRoom} onClose={()=>setEditingRoom(null)} onSaved={loadRooms}/>}
-    {editingBook&&<BookMetadataEditor book={editingBook} onClose={()=>setEditingBook(null)} onSaved={loadRooms}/>}
+    {editingRoom&&<RoomSettingsEditor room={editingRoom} onClose={()=>setEditingRoom(null)} onSaved={loadRooms}/>} {/* room settings */}
+    {editingBook&&<BookMetadataEditor book={editingBook} onClose={()=>setEditingBook(null)} onSaved={loadRooms}/>} {/* book metadata */}
 
     <div className="roomTabs" role="tablist">
       <button className={activeTab==="joined"?"active":""} onClick={()=>setActiveTab("joined")}>
