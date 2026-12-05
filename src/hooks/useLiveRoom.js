@@ -456,10 +456,13 @@ export function useLiveRoom({roomId,displayName,initialPage=17,onRemotePage,enab
     selfId:selfIdRef.current,
     participants:participantsWithConnection,
     remoteStreams,
+    videoStreams:[],
     channelState,
     micState,
+    cameraState:"unavailable",
     message,
     toggleMic,
+    toggleCamera:()=>{},
     broadcastPage,
     provider:"peer"
   };

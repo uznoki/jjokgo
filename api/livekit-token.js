@@ -64,7 +64,7 @@ export default async function handler(request,response){
     roomJoin:true,
     room:`jjokgo-${roomId}`,
     canPublish:true,
-    canPublishSources:[TrackSource.MICROPHONE],
+    canPublishSources:[TrackSource.MICROPHONE,TrackSource.CAMERA],
     canSubscribe:true,
     canPublishData:false,
     canUpdateOwnMetadata:false

@@ -12,7 +12,8 @@
 - 비로그인 사용자가 함께 읽기 기능을 누르면 로그인으로 이동
 - Supabase DB 기반 읽기방 생성 및 소유한 방 조회
 - Supabase Realtime Presence 기반 참여자 입장/퇴장 및 LIVE/음소거 상태
-- LiveKit Cloud 또는 WebRTC mesh fallback 기반 참여자 간 실시간 음성
+- LiveKit Cloud 기반 참여자 간 실시간 음성·선택형 영상(기본 꺼짐)
+- LiveKit을 사용할 수 없을 때 WebRTC mesh 기반 음성 fallback
 - 늦은 입장과 마이크 후활성화를 위한 WebRTC 재협상
 - 같은 방 참여자 간 현재 페이지 동기화
 - 모바일 Safari/Chrome 오디오 재생 정책 대응
@@ -110,7 +111,7 @@ FLOW는 `src/content/flowCatalog.js`에 등록되고 권리 검증을 통과한 
 
 필수 정보가 없으면 `canDisplayFlowText()`가 본문을 차단합니다. PAGE는 국립중앙도서관 등에서 책의 서지정보만 가져오며 본문을 표시하지 않습니다. PAGE 녹음은 현재 기기의 개인 기록으로만 내려받을 수 있고, 작품의 낭독물 공개 권리가 별도로 확인되지 않은 상태에서는 팟캐스트 초안 기능이 잠깁니다.
 
-## LIVE 음성 네트워크
+## LIVE 음성·영상 네트워크
 
 ## 게스트 초대 링크
 
@@ -141,7 +142,7 @@ VITE_LIVEKIT_ENABLED=true
 
 `LIVEKIT_API_SECRET`은 서버 전용입니다. `VITE_` 접두사를 붙이거나 브라우저 코드, GitHub, `.env.example`의 실제 값으로 저장하면 안 됩니다.
 
-`api/livekit-token.js`는 Supabase access token을 검증하고 `reading_room_members` 멤버십이 확인된 사용자에게만 1시간짜리 LiveKit room token을 발급합니다. 토큰은 마이크 오디오 발행과 구독만 허용하며 카메라·화면 공유·데이터 발행 권한은 주지 않습니다. 로컬에서 이 API까지 테스트하려면 Vite 단독 실행 대신 Vercel 개발 서버 또는 별도 토큰 API 주소가 필요합니다.
+`api/livekit-token.js`는 Supabase access token을 검증하고 `reading_room_members` 멤버십이 확인된 사용자에게만 1시간짜리 LiveKit room token을 발급합니다. 토큰은 마이크와 카메라 발행 및 방의 미디어 구독만 허용하며 화면 공유·데이터 발행 권한은 주지 않습니다. 영상은 입장 시 자동으로 켜지지 않고, 참여자가 방 안에서 직접 켠 경우에만 전송됩니다. 로컬에서 이 API까지 테스트하려면 Vite 단독 실행 대신 Vercel 개발 서버 또는 별도 토큰 API 주소가 필요합니다.
 
 ### WebRTC mesh fallback
 
@@ -153,7 +154,7 @@ VITE_LIVEKIT_ENABLED=true
 
 STUN만으로 연결되지 않는 회사망, 일부 이동통신망, 대칭형 NAT 환경에서는 TURN 서버가 필요합니다. 실제 서비스 배포 전에는 운영용 TURN 제공자를 정하고 `src/hooks/useLiveRoom.js`의 `ICE_SERVERS`에 인증 정보가 포함된 TURN 항목을 환경변수 기반으로 추가해야 합니다. 이 저장소에는 임의의 TURN 주소나 credentials를 넣지 않습니다.
 
-LIVE 음성은 브라우저의 마이크와 WebRTC를 사용하므로 로컬 개발에서는 `localhost`, 모바일 실기기에서는 HTTPS 주소로 테스트해야 합니다.
+LIVE 음성·영상은 브라우저의 마이크·카메라와 WebRTC를 사용하므로 로컬 개발에서는 `localhost`, 모바일 실기기에서는 HTTPS 주소로 테스트해야 합니다. 카메라 권한을 거절하거나 영상을 끄더라도 음성과 페이지 동기화는 계속 동작합니다.
 
 ## 로컬 실행
 기존 로컬 `.env`를 이 폴더에 복사하거나 `.env.example`을 참고해 `.env`를 만드세요.

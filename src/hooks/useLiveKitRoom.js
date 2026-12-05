@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {supabase} from "../supabase";
 
 const MICROPHONE_SOURCE="microphone";
+const CAMERA_SOURCE="camera";
 const LIVEKIT_EVENTS={
   participantConnected:"participantConnected",
   participantDisconnected:"participantDisconnected",
@@ -31,6 +32,12 @@ function microphoneMessage(error){
   return "마이크를 시작하지 못했어요. 브라우저의 마이크 설정을 확인해주세요.";
 }
 
+function cameraMessage(error){
+  if(error?.name==="NotAllowedError"||error?.name==="SecurityError")return "카메라 권한이 꺼져 있어요. 브라우저 설정에서 허용해주세요.";
+  if(error?.name==="NotFoundError")return "사용할 수 있는 카메라를 찾지 못했어요.";
+  return "카메라를 시작하지 못했어요. 다른 앱에서 카메라를 사용 중인지 확인해주세요.";
+}
+
 function makePagePeerId(){
   return globalThis.crypto?.randomUUID?.()||`${Math.random().toString(36).slice(2)}-${Date.now()}`;
 }
@@ -44,10 +51,13 @@ export function useLiveKitRoom({roomId,session,initialPage=17,onRemotePage,enabl
   const activeRef=useRef(false);
   const onRemotePageRef=useRef(onRemotePage);
   const micStateRef=useRef("idle");
+  const cameraStateRef=useRef("idle");
   const [participants,setParticipants]=useState([]);
   const [remoteStreams,setRemoteStreams]=useState([]);
+  const [videoStreams,setVideoStreams]=useState([]);
   const [channelState,setChannelState]=useState(enabled?"connecting":"idle");
   const [micState,setMicState]=useState("idle");
+  const [cameraState,setCameraState]=useState("idle");
   const [message,setMessage]=useState("");
 
   useEffect(()=>{onRemotePageRef.current=onRemotePage},[onRemotePage]);
@@ -58,11 +68,13 @@ export function useLiveKitRoom({roomId,session,initialPage=17,onRemotePage,enabl
     const local=room.localParticipant;
     const participantState=(participant,isSelf=false)=>{
       const publication=participant.getTrackPublication(MICROPHONE_SOURCE);
+      const cameraPublication=participant.getTrackPublication(CAMERA_SOURCE);
       return {
         id:participant.identity,
         name:isSelf?"나":participant.name||"참여자",
         isSelf,
         micState:isSelf?micStateRef.current:(publication?(publication.isMuted?"muted":"live"):"idle"),
+        cameraState:isSelf?cameraStateRef.current:(cameraPublication?(cameraPublication.isMuted?"muted":"live"):"idle"),
         connectionState:"connected"
       };
     };
@@ -83,7 +95,9 @@ export function useLiveKitRoom({roomId,session,initialPage=17,onRemotePage,enabl
     pageSyncedRef.current=false;
     setChannelState("connecting");
     micStateRef.current="idle";
+    cameraStateRef.current="idle";
     setMicState("idle");
+    setCameraState("idle");
     setMessage("LIVE 음성 서버에 연결하고 있어요…");
 
     let livekitRoom=null;
@@ -91,22 +105,32 @@ export function useLiveKitRoom({roomId,session,initialPage=17,onRemotePage,enabl
     const connectionController=new AbortController();
     const updateParticipants=()=>refreshParticipants();
     const addTrack=(track,_publication,participant)=>{
-      if(track.kind!=="audio")return;
       const stream=new MediaStream([track.mediaStreamTrack]);
-      setRemoteStreams(previous=>{
-        const item={id:participant.identity,stream};
-        return previous.some(entry=>entry.id===participant.identity)
-          ?previous.map(entry=>entry.id===participant.identity?item:entry)
-          :[...previous,item];
-      });
+      if(track.kind==="video"){
+        setVideoStreams(previous=>{
+          const item={id:participant.identity,stream,isSelf:false};
+          return previous.some(entry=>entry.id===participant.identity)
+            ?previous.map(entry=>entry.id===participant.identity?item:entry)
+            :[...previous,item];
+        });
+      }else if(track.kind==="audio"){
+        setRemoteStreams(previous=>{
+          const item={id:participant.identity,stream};
+          return previous.some(entry=>entry.id===participant.identity)
+            ?previous.map(entry=>entry.id===participant.identity?item:entry)
+            :[...previous,item];
+        });
+      }
       refreshParticipants();
     };
-    const removeTrack=(_track,_publication,participant)=>{
-      setRemoteStreams(previous=>previous.filter(entry=>entry.id!==participant.identity));
+    const removeTrack=(track,_publication,participant)=>{
+      if(track.kind==="video")setVideoStreams(previous=>previous.filter(entry=>entry.id!==participant.identity));
+      if(track.kind==="audio")setRemoteStreams(previous=>previous.filter(entry=>entry.id!==participant.identity));
       refreshParticipants();
     };
     const removeParticipant=participant=>{
       setRemoteStreams(previous=>previous.filter(entry=>entry.id!==participant.identity));
+      setVideoStreams(previous=>previous.filter(entry=>entry.id!==participant.identity));
       refreshParticipants();
     };
     const reconnecting=()=>{
@@ -127,9 +151,8 @@ export function useLiveKitRoom({roomId,session,initialPage=17,onRemotePage,enabl
       if(!livekitRoom.canPlaybackAudio)setMessage("🔊 소리를 재생하려면 화면의 소리 재생 버튼을 눌러주세요.");
     };
     const mediaError=error=>{
-      micStateRef.current="error";
-      setMicState("error");
-      setMessage(microphoneMessage(error));
+      console.warn("LiveKit media device error",error);
+      setMessage("마이크 또는 카메라를 시작하지 못했어요. 브라우저의 장치 권한을 확인해주세요.");
     };
 
     const isPublicFlowRoom=String(roomId).startsWith("flow-");
@@ -221,9 +244,11 @@ export function useLiveKitRoom({roomId,session,initialPage=17,onRemotePage,enabl
       channelRef.current=null;
       livekitRoom?.removeAllListeners();
       livekitRoom?.localParticipant.setMicrophoneEnabled(false).catch(()=>{});
+      livekitRoom?.localParticipant.setCameraEnabled(false).catch(()=>{});
       livekitRoom?.disconnect();
       roomRef.current=null;
       setRemoteStreams([]);
+      setVideoStreams([]);
       setParticipants([]);
     };
   },[enabled,roomId,session?.access_token,initialPage,refreshParticipants]);
@@ -256,6 +281,44 @@ export function useLiveKitRoom({roomId,session,initialPage=17,onRemotePage,enabl
     }
   },[channelState,micState,refreshParticipants]);
 
+  const toggleCamera=useCallback(async()=>{
+    const room=roomRef.current;
+    if(!room||channelState!=="connected")return;
+    const enable=cameraState!=="live";
+    setMessage("");
+    cameraStateRef.current=enable?"requesting":"muted";
+    setCameraState(cameraStateRef.current);
+    refreshParticipants();
+    try{
+      await room.localParticipant.setCameraEnabled(enable,{
+        resolution:{width:1280,height:720},
+        facingMode:"user"
+      });
+      cameraStateRef.current=enable?"live":"muted";
+      setCameraState(cameraStateRef.current);
+      if(enable){
+        const publication=room.localParticipant.getTrackPublication(CAMERA_SOURCE);
+        const track=publication?.track?.mediaStreamTrack;
+        if(track){
+          const stream=new MediaStream([track]);
+          setVideoStreams(previous=>[
+            {id:room.localParticipant.identity,stream,isSelf:true},
+            ...previous.filter(entry=>entry.id!==room.localParticipant.identity)
+          ]);
+        }
+      }else{
+        setVideoStreams(previous=>previous.filter(entry=>entry.id!==room.localParticipant.identity));
+      }
+      refreshParticipants();
+    }catch(error){
+      console.error("LiveKit camera failed",error);
+      cameraStateRef.current="error";
+      setCameraState("error");
+      setMessage(cameraMessage(error));
+      refreshParticipants();
+    }
+  },[cameraState,channelState,refreshParticipants]);
+
   const broadcastPage=useCallback(page=>{
     pageRef.current=page;
     pageSyncedRef.current=true;
@@ -280,5 +343,5 @@ export function useLiveKitRoom({roomId,session,initialPage=17,onRemotePage,enabl
     }
   },[channelState]);
 
-  return {participants,remoteStreams,channelState,micState,message,toggleMic,broadcastPage,startAudio,provider:"livekit"};
+  return {participants,remoteStreams,videoStreams,channelState,micState,cameraState,message,toggleMic,toggleCamera,broadcastPage,startAudio,provider:"livekit"};
 }

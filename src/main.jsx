@@ -35,6 +35,12 @@ function clearInviteFromUrl(){
   window.history.replaceState({},"",`${url.pathname}${url.search}${url.hash}`);
 }
 
+function sessionRestoreWithTimeout(){
+  const restore=supabase.auth.getSession();
+  const timeout=new Promise(resolve=>setTimeout(()=>resolve({data:{session:null},timedOut:true}),4500));
+  return Promise.race([restore,timeout]);
+}
+
 export function App(){
   const [inviteCode]=useState(inviteFromUrl);
   const [v,setV]=useState(()=>initialView(inviteCode));
@@ -44,9 +50,10 @@ export function App(){
 
   useEffect(()=>{
     let active=true;
-    supabase.auth.getSession()
-      .then(({data})=>{
+    sessionRestoreWithTimeout()
+      .then(({data,timedOut})=>{
         if(active)setSession(data.session);
+        if(timedOut)console.warn("Session restore timed out; continuing signed out while auth listener remains active.");
       })
       .catch(error=>console.error("Session restore failed",error))
       .finally(()=>{

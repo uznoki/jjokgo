@@ -1,8 +1,9 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import {CheckCircle2,Headphones,Mic,Pencil,ShieldCheck} from "lucide-react";
+import {CheckCircle2,Headphones,Mic,Pencil,ShieldCheck,Video,VideoOff} from "lucide-react";
 import {supabase} from "../supabase";
 import {RemoteAudio} from "./RemoteAudio";
 import {RecordingStudio} from "./RecordingStudio";
+import {ParticipantVideo} from "./ParticipantVideo";
 import {useLiveKitRoom} from "../hooks/useLiveKitRoom";
 import {useLiveRoom} from "../hooks/useLiveRoom";
 import {recordReadingActivity} from "../services/readingProgress";
@@ -207,7 +208,7 @@ function ConnectedLiveRoom({room,setView,session,startWithMic=false}){
       <div>
         <h2>{room.name} {room.is_private?"🔒":""}</h2>
         <b>{room.books?.title||"책 정보"}</b>
-        <p>쪽GO PAGE · 🎙 LIVE · {connectedCount}명 연결</p>
+        <p>쪽GO PAGE · 🎙 음성 · 선택형 영상 · {connectedCount}명 연결</p>
       </div>
     </section>
 
@@ -225,6 +226,27 @@ function ConnectedLiveRoom({room,setView,session,startWithMic=false}){
         <small>모바일 브라우저에서는 한 번 눌러야 소리가 시작될 수 있어요.</small>
       </button>
     }
+
+    <section className="videoCircle" aria-labelledby="video-circle-title">
+      <div className="videoCircleHeading">
+        <div><small>OPTIONAL VIDEO</small><h3 id="video-circle-title">얼굴을 보며 함께 읽기</h3><p>영상은 선택이에요. 카메라를 꺼도 목소리와 페이지 공유는 그대로 이어집니다.</p></div>
+        {live.provider==="livekit"?<button type="button" className={`cameraToggle ${live.cameraState}`} onClick={live.toggleCamera} disabled={live.channelState!=="connected"||live.cameraState==="requesting"}>
+          {live.cameraState==="live"?<><VideoOff/> 카메라 끄기</>:<><Video/> 카메라 켜기</>}
+        </button>:<span className="videoUnavailable"><VideoOff/> 영상 서버 설정 필요</span>}
+      </div>
+      <div className="videoGrid">
+        {live.participants.map(participant=>{
+          const item=live.videoStreams?.find(entry=>entry.id===participant.id);
+          const initial=(participant.name||"참여자").trim().slice(0,1);
+          return <article className={`videoTile ${item?"active":"idle"}`} key={`video-${participant.id}`}>
+            {item?<ParticipantVideo stream={item.stream} muted={Boolean(item.isSelf)} label={`${participant.name} 영상`}/>:<div className="videoAvatar" aria-hidden="true">{initial}</div>}
+            <span>{participant.isSelf?"나":participant.name}</span>
+          </article>;
+        })}
+        {live.participants.length===0&&<article className="videoTile idle"><div className="videoAvatar">나</div><span>연결 중…</span></article>}
+      </div>
+      {live.cameraState==="error"&&<div className="cameraMessage" role="status">{live.message}</div>}
+    </section>
 
     <section className="readingPlanSummary">
       <div><small>TODAY'S READING</small><b>오늘 {plan.startPage}–{plan.endPage||"미정"}쪽</b><span>현재 {page}쪽 · 전체 {plan.totalPages?`${plan.totalPages}쪽`:"쪽수 미설정"}</span>{plan.endPage&&page>=plan.endPage&&<em>✓ 오늘 목표 완료</em>}</div>
